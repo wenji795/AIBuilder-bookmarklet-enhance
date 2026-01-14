@@ -114,7 +114,7 @@
       return;
     }
     
-    // Create menu HTML
+    // Create menu HTML (use data attributes instead of onclick for better browser compatibility)
     let menuHTML = '<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:2px solid #333;border-radius:8px;padding:20px;z-index:10000;box-shadow:0 4px 20px rgba(0,0,0,0.3);font-family:Arial,sans-serif;min-width:300px;">';
     menuHTML += '<h3 style="margin:0 0 15px 0;font-size:18px;">在新标签页打开搜索引擎</h3>';
     menuHTML += '<p style="margin:0 0 15px 0;color:#666;font-size:14px;">当前: ' + (current ? current.name : '未知') + '</p>';
@@ -122,10 +122,10 @@
     menuHTML += '<div style="display:flex;flex-direction:column;gap:8px;">';
     
     options.forEach((engine, index) => {
-      menuHTML += '<button onclick="window.__bookmarkletSelect(' + index + ')" style="padding:10px;background:#4285f4;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px;text-align:left;">' + engine.name + '</button>';
+      menuHTML += '<button data-index="' + index + '" class="__bookmarklet-btn" style="padding:10px;background:#4285f4;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px;text-align:left;">' + engine.name + '</button>';
     });
     
-    menuHTML += '<button onclick="window.__bookmarkletCancel()" style="padding:10px;background:#ccc;color:#333;border:none;border-radius:4px;cursor:pointer;font-size:14px;margin-top:8px;">取消</button>';
+    menuHTML += '<button class="__bookmarklet-cancel" style="padding:10px;background:#ccc;color:#333;border:none;border-radius:4px;cursor:pointer;font-size:14px;margin-top:8px;">取消</button>';
     menuHTML += '</div></div>';
     
     // Create overlay
@@ -156,8 +156,11 @@
       const encodedQuery = encodeURIComponent(query);
       const targetURL = selectedEngine.url + encodedQuery;
       
-      // Open in new tab
-      window.open(targetURL, '_blank');
+      // Open in new tab (use direct user interaction via addEventListener)
+      const newWindow = window.open(targetURL, '_blank');
+      if (!newWindow) {
+        alert('浏览器阻止了新标签页打开。请检查浏览器的弹窗阻止设置。');
+      }
       
       cleanup();
     };
@@ -182,6 +185,26 @@
     // Add to page
     document.body.appendChild(overlay);
     document.body.appendChild(menu);
+    
+    // Attach event listeners using addEventListener (ensures direct user interaction)
+    const buttons = menu.querySelectorAll('.__bookmarklet-btn');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const index = parseInt(btn.getAttribute('data-index'), 10);
+        window.__bookmarkletSelect(index);
+      });
+    });
+    
+    const cancelBtn = menu.querySelector('.__bookmarklet-cancel');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.__bookmarkletCancel();
+      });
+    }
     
     // Close on overlay click
     overlay.addEventListener('click', cleanup);
